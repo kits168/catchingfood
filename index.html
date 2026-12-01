@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff704f">
+<title>Serve It Fast! — Food Listening Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#26334a;--cream:#fff9ed;--coral:#ff7058;--yellow:#ffd65a;
+  --mint:#73d9bd;--blue:#70b8f5;--purple:#a98af5;--pink:#ff9bc0;
+  --shadow:0 8px 0 rgba(38,51,74,.12),0 14px 28px rgba(38,51,74,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:"Comic Neue","Comic Sans MS",cursive;color:var(--ink)}
+body{
+  min-height:100vh;background:
+  radial-gradient(circle at 10% 12%,#ffe5a6 0 7%,transparent 7.2%),
+  radial-gradient(circle at 90% 18%,#ffd8e5 0 6%,transparent 6.2%),
+  linear-gradient(135deg,#fff4d9,#ffe9e1 52%,#e8f8f1);
+  overflow-x:hidden; touch-action:pan-y;
+}
+button{font:inherit;cursor:pointer;border:0;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid #26334a;outline-offset:4px}
+#app{width:min(1100px,100%);margin:auto;padding:clamp(10px,2vw,24px);min-height:100vh;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.score{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:7px 14px;min-width:112px;text-align:center;box-shadow:0 4px 0 rgba(38,51,74,.14);font-weight:700}
+.score small{display:block;font-size:.78rem;letter-spacing:1px}.score strong{font-size:1.55rem}
+.brand{font-weight:700;font-size:clamp(1.1rem,3vw,1.7rem);color:var(--coral);text-shadow:1px 2px #fff}
+main{flex:1;display:flex;align-items:center;justify-content:center}
+.screen{display:none;width:100%;animation:popIn .35s ease both}
+.screen.active{display:block}
+@keyframes popIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+h1,h2,p{margin-top:0}
+h1{font-size:clamp(2rem,6vw,4rem);line-height:1.03;margin-bottom:12px;color:var(--ink)}
+h2{font-size:clamp(1.5rem,4vw,2.4rem);margin-bottom:8px}
+.subtitle{font-size:clamp(1rem,2.5vw,1.35rem);margin-bottom:22px}
+.panel{background:rgba(255,255,255,.88);border:3px solid var(--ink);border-radius:28px;padding:clamp(18px,4vw,38px);box-shadow:var(--shadow);text-align:center}
+.role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:760px;margin:24px auto 0}
+.role-card{background:#fff;border:3px solid var(--ink);border-radius:24px;padding:20px 14px;box-shadow:0 7px 0 rgba(38,51,74,.13);transition:transform .15s}
+.role-card:first-child{background:#fff0c7}.role-card:last-child{background:#dff8ee}
+.role-card .emoji{font-size:clamp(3rem,8vw,5rem);display:block;margin-bottom:6px}
+.role-card h2{margin:0 0 12px}
+.big-btn{background:var(--coral);color:white;border:3px solid var(--ink);border-radius:18px;padding:13px 28px;font-size:clamp(1.15rem,3vw,1.55rem);font-weight:700;box-shadow:0 6px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+.big-btn:active,.food-card:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.role-card:last-child .big-btn{background:#36b995}
+.hint{font-size:1rem;color:#536078;margin:18px 0 0}
+.pattern{font-size:clamp(1.15rem,3vw,1.65rem);font-weight:700;background:#fff3bf;border:2px dashed #e5a927;border-radius:16px;padding:12px;margin:12px auto 18px;max-width:900px;line-height:1.5}
+.pattern .blank{color:var(--coral);text-decoration:underline;text-underline-offset:4px}
+.menu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.food-card{background:white;border:3px solid #d9dfeb;border-radius:18px;padding:8px 6px 10px;min-width:0;box-shadow:0 4px 0 rgba(38,51,74,.08);transition:.15s;position:relative}
+.food-card img{width:100%;height:clamp(72px,13vw,120px);object-fit:contain;display:block}
+.food-card .food-name{font-size:clamp(.95rem,2.3vw,1.25rem);font-weight:700;text-transform:lowercase}
+.food-card.selected{border-color:#21a982;background:#e4fff4;box-shadow:0 0 0 4px #7ce2bf,0 5px 0 #269b79;transform:translateY(-2px)}
+.food-card.selected:after{content:"✓";position:absolute;top:5px;right:7px;background:#20a77c;color:white;border-radius:50%;width:27px;height:27px;display:grid;place-items:center;font-weight:700}
+.food-card:disabled{cursor:default;opacity:.9}
+.selection-count{font-size:1.1rem;font-weight:700;margin:14px 0}
+#goBtn:disabled{opacity:.4;filter:grayscale(.4);cursor:not-allowed;box-shadow:0 4px 0 #7d8491}
+#goBtn{background:#ffb92e;color:var(--ink);font-size:1.6rem;min-width:180px}
+.selection-actions{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
+.secondary-btn{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:10px 18px;font-weight:700}
+.challenge-head{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.timer{background:#fff;border:3px solid var(--ink);border-radius:15px;padding:5px 15px;font-size:1.4rem;font-weight:700;box-shadow:0 4px 0 rgba(38,51,74,.13)}
+.timer.urgent{background:#ffdfdf;color:#c62d2d;animation:pulse .45s infinite alternate}
+@keyframes pulse{to{transform:scale(1.08)}}
+.target-line{font-weight:700;font-size:clamp(1rem,2.6vw,1.3rem);background:#fff;border-radius:14px;padding:9px;margin:8px auto 12px;max-width:850px}
+.target-chip{display:inline-block;background:#fff0c7;border:2px solid #e7ad2c;border-radius:12px;padding:3px 9px;margin:2px}
+#playfield{height:min(62vh,570px);min-height:350px;position:relative;overflow:hidden;border:4px solid var(--ink);border-radius:25px;background:
+ radial-gradient(circle at 20% 25%,rgba(255,255,255,.85) 0 3px,transparent 4px),
+ radial-gradient(circle at 70% 65%,rgba(255,255,255,.75) 0 4px,transparent 5px),
+ linear-gradient(135deg,#b8e9ff,#d7f7e8 55%,#fff0c5);box-shadow:inset 0 0 0 5px rgba(255,255,255,.45),var(--shadow);touch-action:manipulation}
+.fly-food{position:absolute;width:clamp(66px,9vw,94px);height:clamp(66px,9vw,94px);border:3px solid rgba(38,51,74,.55);border-radius:22px;background:rgba(255,255,255,.96);box-shadow:0 5px 0 rgba(38,51,74,.15);display:flex;align-items:center;justify-content:center;padding:5px;user-select:none;touch-action:manipulation;transition:filter .12s}
+.fly-food img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.fly-food.caught{opacity:.28;filter:grayscale(1);pointer-events:none;border-style:dashed}
+.fly-food.wrong{background:#ff7777;animation:shake .25s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+#feedback{height:32px;text-align:center;font-size:1.25rem;font-weight:700;margin:8px 0 0}
+.result-panel{max-width:700px;margin:auto;position:relative;overflow:hidden}
+.result-emoji{font-size:clamp(3rem,10vw,6rem);margin:4px}
+.stars{font-size:clamp(2rem,7vw,3.5rem);letter-spacing:8px;color:#f6b900;animation:twinkle .8s infinite alternate}
+@keyframes twinkle{to{transform:scale(1.1) rotate(2deg)}}
+.result-panel h1{margin:6px 0}
+.result-scores{font-size:1.3rem;font-weight:700;margin:15px}
+.victory{position:fixed;inset:0;z-index:10;background:rgba(28,39,63,.88);display:none;align-items:center;justify-content:center;padding:16px;overflow:hidden}
+.victory.show{display:flex}
+.victory-card{background:#fff8dc;border:5px solid white;border-radius:30px;box-shadow:0 0 0 5px var(--ink),0 20px 50px #1118;text-align:center;padding:clamp(24px,5vw,50px);width:min(680px,100%);z-index:2;animation:winPop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes winPop{from{transform:scale(.4) rotate(-8deg);opacity:0}to{transform:scale(1);opacity:1}}
+.victory h1{color:#f05d48;font-size:clamp(2rem,7vw,4rem)}
+.victory .winner{font-size:clamp(1.5rem,5vw,2.7rem);font-weight:700}
+#confetti{position:absolute;inset:0;pointer-events:none}
+.confetti-piece{position:absolute;top:-20px;width:12px;height:20px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(900deg)}}
+.footer-note{text-align:center;color:#68748a;font-size:.82rem;padding:10px 0 2px}
+.hidden{display:none!important}
+@media(max-width:650px){
+ .score{min-width:82px;padding:5px 9px}.score strong{font-size:1.25rem}
+ .brand{font-size:1rem}.role-grid{gap:10px}.role-card{padding:16px 8px}
+ .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .food-card img{height:90px}
+ #playfield{height:58vh;min-height:320px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #app{padding:7px 14px}.topbar{margin-bottom:4px}.panel{padding:12px}
+ #playfield{height:55vh;min-height:220px}.food-card img{height:65px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="score"><small>STUDENT 1</small><strong id="s1Score">0</strong></div>
+    <div class="brand">🍔 SERVE IT FAST! 🍟</div>
+    <div class="score"><small>STUDENT 2</small><strong id="s2Score">0</strong></div>
+  </header>
+  <main>
+    <section id="roleScreen" class="screen active">
+      <div class="panel">
+        <div style="font-size:2.4rem">🍽️ 🥤 🍕</div>
+        <h1>What would you like to eat?</h1>
+        <p class="subtitle">Choose your roles for this round!</p>
+        <div class="role-grid">
+          <div class="role-card">
+            <span class="emoji">🍽️</span><h2>Student 1</h2>
+            <button class="big-btn" id="s1Customer">CUSTOMER</button>
+          </div>
+          <div class="role-card">
+            <span class="emoji">👨‍🍳</span><h2>Student 2</h2>
+            <button class="big-btn" id="s2Customer">CUSTOMER</button>
+          </div>
+        </div>
+        <p class="hint">One student is the CUSTOMER. The other is the WAITER.</p>
+        <div id="roleMessage" class="hint" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="foodScreen" class="screen">
+      <div class="panel">
+        <h1>Pick your food!</h1>
+        <p class="subtitle" id="roleSummary">Customer, choose three foods.</p>
+        <div class="pattern">I'd like some <span id="slot1" class="blank">___</span>, <span id="slot2" class="blank">___</span>, and <span id="slot3" class="blank">___</span>, please.</div>
+        <div class="menu-grid" id="menuGrid"></div>
+        <div class="selection-count" id="selectionCount" aria-live="polite">0 / 3 foods selected</div>
+        <div class="selection-actions">
+          <button class="secondary-btn" id="clearSelection">CLEAR</button>
+          <button class="big-btn" id="goBtn" disabled>GO! 🚀</button>
+        </div>
+        <p class="hint">Customer: tap exactly THREE different foods.</p>
+      </div>
+    </section>
+
+    <section id="challengeScreen" class="screen">
+      <div class="challenge-head">
+        <div class="timer" id="timer">⏱ 10</div>
+        <h2>Catch the food!</h2>
+      </div>
+      <div class="target-line">Listen and remember: <span id="targetWords"></span></div>
+      <div id="playfield" aria-label="Tap the three foods the customer ordered"></div>
+      <div id="feedback" aria-live="polite">Waiter, catch all 3 foods!</div>
+    </section>
+
+    <section id="resultScreen" class="screen">
+      <div class="panel result-panel">
+        <div class="stars">★ ★ ★</div>
+        <div class="result-emoji" id="resultEmoji">🎉</div>
+        <h1 id="resultTitle">GOOD JOB!</h1>
+        <p class="subtitle" id="resultSubtitle">You caught all three foods!</p>
+        <div class="result-scores" id="resultScores">S1 0 — S2 1</div>
+        <div style="font-size:2rem">🍕 ⭐ 🍟</div>
+      </div>
+    </section>
+  </main>
+  <div class="footer-note">Listen carefully • Remember the order • Serve it fast!</div>
+</div>
+
+<div class="victory" id="victory" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+  <div id="confetti"></div>
+  <div class="victory-card">
+    <div style="font-size:3.5rem">🎉🎊🥳🎊🎉</div>
+    <h1 id="victoryTitle">CONGRATULATIONS!</h1>
+    <div class="winner" id="winnerText">STUDENT 1 WINS!</div>
+    <p class="subtitle">You are the restaurant champion!</p>
+    <button class="big-btn" id="tryAgain">TRY AGAIN 🔄</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const foods = [
+ {name:'soup',url:'https://i.postimg.cc/g20vPTs0/vzcx.png'},
+ {name:'dumplings',url:'https://i.postimg.cc/tCkhwj3p/sbfs.png'},
+ {name:'pizza',url:'https://i.postimg.cc/m2jQJsYb/vsdfzbv.png'},
+ {name:'rice',url:'https://i.postimg.cc/m2jQJsQn/bvx.png'},
+ {name:'steak',url:'https://i.postimg.cc/c40RFHnZ/dvxb.png'},
+ {name:'noodles',url:'https://i.postimg.cc/Dy6qHTqR/bzdxfgb.png'},
+ {name:'sandwiches',url:'https://i.postimg.cc/8P4h9SRp/dsbvb.png'},
+ {name:'french fries',url:'https://i.postimg.cc/qM4s1R3r/bsgdfbvx.png'}
+];
+const SOUND_SELECT='https://commondatastorage.googleapis.com/codeskulptor-demos/pyman_assets/eatpellet.ogg';
+const SOUND_HIT='https://codeskulptor-demos.commondatastorage.googleapis.com/GalaxyInvaders/alien_shoot.wav';
+let scores=[0,0], customer=null, waiter=null, selected=[], caught=new Set();
+let screen='role', timerValue=10, timerId=null, animationId=null, sprites=[];
+let roundLocked=false, lastTap=0, resultTimeout=null, audioContext=null;
+const $=id=>document.getElementById(id);
+const screens={role:$('roleScreen'),food:$('foodScreen'),challenge:$('challengeScreen'),result:$('resultScreen')};
+function show(name){
+ Object.entries(screens).forEach(([key,node])=>node.classList.toggle('active',key===name));
+ screen=name;
+}
+function updateScores(){ $('s1Score').textContent=scores[0]; $('s2Score').textContent=scores[1]; }
+function stopMotion(){
+ if(timerId){clearInterval(timerId);timerId=null}
+ if(animationId){cancelAnimationFrame(animationId);animationId=null}
+ if(resultTimeout){clearTimeout(resultTimeout);resultTimeout=null}
+ sprites=[]; $('playfield').innerHTML='';
+}
+function resetRound(){stopMotion();selected=[];caught=new Set();roundLocked=false;timerValue=10;}
+function resetGame(){
+ stopMotion();scores=[0,0];customer=null;waiter=null;selected=[];caught=new Set();roundLocked=false;
+ $('victory').classList.remove('show');$('confetti').innerHTML='';updateScores();renderMenu();show('role');
+}
+function safeAudio(url,volume=.55){
+ try{
+  const a=new Audio(url);a.volume=volume;a.preload='auto';a.play().catch(()=>{});
+ }catch(e){}
+}
+function beep(freq=650,duration=.09,type='sine'){
+ try{
+  audioContext=audioContext||new (window.AudioContext||window.webkitAudioContext)();
+  if(audioContext.state==='suspended')audioContext.resume();
+  const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+  osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(.12,audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);
+  osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+duration);
+ }catch(e){}
+}
+function selectCustomer(student){
+ resetRound();customer=student;waiter=student===1?2:1;
+ $('roleMessage').textContent=`Student ${customer} is CUSTOMER. Student ${waiter} is WAITER!`;
+ $('roleMessage').style.color='#18865f';
+ $('roleSummary').textContent=`Student ${customer}: CUSTOMER • Student ${waiter}: WAITER`;
+ renderMenu();show('food');
+}
+function renderMenu(){
+ const grid=$('menuGrid');grid.innerHTML='';
+ foods.forEach(food=>{
+  const btn=document.createElement('button');btn.className='food-card';btn.type='button';
+  btn.setAttribute('aria-label',food.name);
+  const img=document.createElement('img');img.src=food.url;img.alt=food.name;img.loading='eager';
+  img.onerror=()=>{img.style.display='none';const fallback=document.createElement('div');fallback.style.cssText='height:90px;display:grid;place-items:center;font-size:3rem';fallback.textContent=({soup:'🥣',dumplings:'🥟',pizza:'🍕',rice:'🍚',steak:'🥩',noodles:'🍜',sandwiches:'🥪','french fries':'🍟'})[food.name];btn.insertBefore(fallback,btn.firstChild)};
+  const label=document.createElement('div');label.className='food-name';label.textContent=food.name;
+  btn.append(img,label);btn.addEventListener('pointerup',e=>{e.preventDefault();toggleFood(food.name,btn)});
+  grid.append(btn);
+ });
+ updateSelectionUI();
+}
+function toggleFood(name,btn){
+ if(screen!=='food'||roundLocked)return;
+ const index=selected.indexOf(name);
+ if(index>=0){selected.splice(index,1);safeAudio(SOUND_SELECT,.25)}
+ else if(selected.length<3){selected.push(name);safeAudio(SOUND_SELECT,.3)}
+ updateSelectionUI();
+}
+function updateSelectionUI(){
+ document.querySelectorAll('.food-card').forEach(btn=>{
+  const name=btn.querySelector('.food-name')?.textContent;
+  const yes=selected.includes(name);btn.classList.toggle('selected',yes);
+  btn.setAttribute('aria-pressed',String(yes));
+ });
+ for(let i=0;i<3;i++)$('slot'+(i+1)).textContent=selected[i]||'___';
+ $('selectionCount').textContent=`${selected.length} / 3 foods selected`;
+ $('goBtn').disabled=selected.length!==3;
+}
+$('s1Customer').addEventListener('click',()=>selectCustomer(1));
+$('s2Customer').addEventListener('click',()=>selectCustomer(2));
+$('clearSelection').addEventListener('click',()=>{selected=[];updateSelectionUI()});
+$('goBtn').addEventListener('click',startChallenge);
+
+function startChallenge(){
+ if(selected.length!==3||screen!=='food')return;
+ roundLocked=true;caught=new Set();timerValue=10;$('timer').textContent='⏱ 10';$('timer').classList.remove('urgent');
+ $('targetWords').innerHTML=selected.map(n=>`<span class="target-chip">${n}</span>`).join('');
+ $('feedback').textContent=`Student ${waiter}, catch all 3 foods!`;
+ show('challenge');buildSprites();lastTap=0;
+ timerId=setInterval(()=>{
+  timerValue--;updateTimer();
+  if(timerValue<=0)endRound(false);
+ },1000);
+ animationId=requestAnimationFrame(animate);
+}
+function updateTimer(){
+ $('timer').textContent=`⏱ ${Math.max(0,timerValue)}`;
+ $('timer').classList.toggle('urgent',timerValue<=3);
+}
+function buildSprites(){
+ const field=$('playfield');field.innerHTML='';const rect=field.getBoundingClientRect();
+ const pool=foods.map(f=>({...f,target:selected.includes(f.name)}));
+ // Place sprites with spacing so the first frame is readable.
+ const positions=[];
+ pool.forEach((food,i)=>{
+  let x,y,tries=0;
+  do{
+   x=12+Math.random()*Math.max(20,rect.width-110);
+   y=12+Math.random()*Math.max(20,rect.height-110);tries++;
+  }while(tries<30&&positions.some(p=>Math.hypot(p.x-x,p.y-y)<105));
+  positions.push({x,y});
+  const el=document.createElement('button');el.type='button';el.className='fly-food';
+  el.setAttribute('aria-label',food.name);
+  const img=document.createElement('img');img.src=food.url;img.alt=food.name;
+  img.onerror=()=>{img.style.display='none';el.textContent=({soup:'🥣',dumplings:'🥟',pizza:'🍕',rice:'🍚',steak:'🥩',noodles:'🍜',sandwiches:'🥪','french fries':'🍟'})[food.name]};
+  el.append(img);field.append(el);
+  const speed=.65+Math.random()*.65,angle=Math.random()*Math.PI*2;
+  const sprite={food,el,x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,rectW:rect.width,rectH:rect.height};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();catchFood(sprite)});
+  sprites.push(sprite);
+ });
+}
+function animate(){
+ if(screen!=='challenge'||roundLocked)return;
+ const rect=$('playfield').getBoundingClientRect();
+ sprites.forEach(s=>{
+  if(s.food.caught)return;
+  s.x+=s.vx;s.y+=s.vy;
+  const size=s.el.offsetWidth;
+  if(s.x>rect.width-size)s.x=-size;
+  if(s.x<-size)s.x=rect.width;
+  if(s.y>rect.height-size)s.y=-size;
+  if(s.y<-size)s.y=rect.height;
+  s.el.style.transform=`translate(${s.x}px,${s.y}px)`;
+ });
+ animationId=requestAnimationFrame(animate);
+}
+function catchFood(sprite){
+ if(screen!=='challenge'||roundLocked||sprite.food.caught)return;
+ const now=Date.now();if(now-lastTap<130)return;lastTap=now;
+ if(selected.includes(sprite.food.name)){
+  if(caught.has(sprite.food.name))return;
+  caught.add(sprite.food.name);sprite.food.caught=true;sprite.el.classList.add('caught');
+  safeAudio(SOUND_HIT,.45);beep(880,.1);
+  $('feedback').textContent=`NICE! ${3-caught.size} more to catch!`;
+  if(caught.size===3)endRound(true);
+ }else{
+  sprite.el.classList.add('wrong');$('feedback').textContent='Oops! Wrong food! −1 second!';
+  beep(180,.15,'sawtooth');timerValue=Math.max(0,timerValue-1);updateTimer();
+  setTimeout(()=>sprite.el.classList.remove('wrong'),280);
+  if(timerValue<=0)endRound(false);
+ }
+}
+function endRound(success){
+ if(roundLocked&&screen!=='challenge')return;
+ roundLocked=true;stopMotion();
+ if(success){scores[waiter-1]++;beep(950,.16);setTimeout(()=>beep(1200,.22),130)}
+ updateScores();
+ $('resultTitle').textContent=success?'GOOD JOB!':'TOO SLOW!';
+ $('resultSubtitle').textContent=success?`Student ${waiter} caught all three foods!`:'Try again next round!';
+ $('resultEmoji').textContent=success?'🏆':'⏰';
+ $('resultScores').textContent=`STUDENT 1: ${scores[0]}   •   STUDENT 2: ${scores[1]}`;
+ show('result');
+ const winner=scores.findIndex(s=>s>=5);
+ if(winner>=0){
+  resultTimeout=setTimeout(()=>showVictory(winner+1),1250);
+ }else{
+  resultTimeout=setTimeout(()=>{resetRound();$('roleMessage').textContent='Choose your roles for the next round!';show('role')},2300);
+ }
+}
+function showVictory(winner){
+ stopMotion();$('winnerText').textContent=`STUDENT ${winner} WINS!`;
+ $('victory').classList.add('show');makeConfetti();victorySounds();
+}
+function makeConfetti(){
+ const box=$('confetti');box.innerHTML='';
+ const colors=['#ff7058','#ffd65a','#73d9bd','#70b8f5','#a98af5','#ff9bc0'];
+ for(let i=0;i<100;i++){
+  const p=document.createElement('i');p.className='confetti-piece';
+  p.style.left=Math.random()*100+'%';p.style.background=colors[i%colors.length];
+  p.style.animationDuration=(2+Math.random()*3)+'s';p.style.animationDelay=(Math.random()*1.5)+'s';
+  p.style.transform=`rotate(${Math.random()*360}deg)`;box.append(p);
+ }
+}
+function victorySounds(){
+ beep(660,.15);setTimeout(()=>beep(880,.15),150);setTimeout(()=>beep(1040,.25),300);
+}
+$('tryAgain').addEventListener('click',resetGame);
+window.addEventListener('resize',()=>{
+ if(screen==='challenge'&&!roundLocked){
+  const rect=$('playfield').getBoundingClientRect();
+  sprites.forEach(s=>{s.x=Math.min(s.x,rect.width-70);s.y=Math.min(s.y,rect.height-70)});
+ }
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&screen==='challenge'&&!roundLocked){
+  // Pause the challenge clock and motion while the tab is hidden.
+  if(timerId){clearInterval(timerId);timerId=null}
+  if(animationId){cancelAnimationFrame(animationId);animationId=null}
+ }else if(!document.hidden&&screen==='challenge'&&!roundLocked){
+  if(!timerId)timerId=setInterval(()=>{timerValue--;updateTimer();if(timerValue<=0)endRound(false)},1000);
+  if(!animationId)animationId=requestAnimationFrame(animate);
+ }
+});
+renderMenu();updateScores();
+})();
+</script>
+</body>
+</html>
